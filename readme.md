@@ -140,3 +140,7 @@ If you forked this repo and provide your github settings, you can send this cont
 3. Click submit to create the issue for the AI tools to analyze and fix.
 
 There is more to explore in the web platform, but that is all that is covered in this demo. Check some of our other demos and videos to learn more!
+
+## License
+
+The uLogger libraries, headers, and example code in this repository are proprietary and provided under the [uLogger Embedded Software License](LICENSE). They may be used only to build firmware that sends data to the uLogger service. Files that carry another party's copyright notice remain under that party's terms.
