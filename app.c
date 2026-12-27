@@ -310,6 +310,11 @@ void sl_bt_on_event(sl_bt_msg_t *evt)
             req->connection, req->characteristic,
             (rssi_sc == SL_STATUS_OK) ? 0x00 : 0x0e,  // 0x0e: ATT "unlikely error"
             sizeof(rssi), (const uint8_t *)&rssi, NULL);
+      } else {
+        // No other characteristic is of type "user". Answer anyway, so a
+        // client is never left waiting for a response.
+        sl_bt_gatt_server_send_user_read_response(
+            req->connection, req->characteristic, 0x0e, 0, NULL, NULL);
       }
       break;
     }
