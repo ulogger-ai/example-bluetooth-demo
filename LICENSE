@@ -1,0 +1,74 @@
+uLogger Embedded Software License
+
+Copyright (c) 2025-2026 uLogger. All rights reserved.
+
+This license covers the uLogger embedded agent libraries, headers, and example
+code in this repository (the "Software"). Files that carry another party's
+copyright or license notice are not part of the Software and remain under
+their own terms.
+
+By downloading, copying, or using the Software you agree to this license. If
+you do not agree, do not use the Software.
+
+1. Permitted use
+
+Subject to this license, uLogger grants you a limited, non-exclusive,
+non-transferable, revocable license to:
+
+  a. use the Software to build firmware for your own products that sends data
+     to the uLogger service (the "Service");
+  b. modify the example code and configuration files as needed for that
+     purpose; and
+  c. distribute the Software in compiled form only, as part of that firmware.
+
+2. Restrictions
+
+You may not, and may not allow anyone else to:
+
+  a. reverse engineer, decompile, or disassemble the libraries, or otherwise
+     try to derive their source code, except to the extent the law allows it
+     despite this restriction;
+  b. modify the libraries;
+  c. distribute the Software on its own, in source form, or as part of a
+     library, SDK, or development tool;
+  d. use the Software with, or to send data to, any service other than the
+     Service;
+  e. use the Software to build, train, or improve a product or service that
+     competes with uLogger; or
+  f. remove or alter any copyright or license notice.
+
+3. Ownership
+
+The Software is licensed, not sold. uLogger and its licensors own the Software
+and all rights in it. This license grants no rights other than those stated in
+section 1.
+
+4. Service terms
+
+Use of the Service is governed by the uLogger Terms of Service at
+https://ulogger.ai/terms.html.
+
+5. Termination
+
+This license ends automatically if you breach it. When it ends, you must stop
+using and distributing the Software and delete your copies of it.
+
+6. No warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE, AND NONINFRINGEMENT.
+
+7. Limitation of liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, ULOGGER IS NOT LIABLE FOR ANY INDIRECT,
+INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES ARISING FROM THE SOFTWARE OR ITS
+USE, AND ITS TOTAL LIABILITY UNDER THIS LICENSE WILL NOT EXCEED THE FEES YOU
+PAID FOR THE SERVICE IN THE PRIOR TWELVE (12) MONTHS.
+
+8. Governing law
+
+This license is governed by the laws of the State of Delaware, excluding its
+conflict-of-law principles.
+
+Questions: support@ulogger.ai
