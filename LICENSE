@@ -1,11 +1,11 @@
 uLogger Embedded Software License
 
-Copyright (c) 2025-2026 uLogger. All rights reserved.
+Copyright (c) 2025-2026 uLogger, LLC. All rights reserved.
 
-This license covers the uLogger embedded agent libraries, headers, and example
-code in this repository (the "Software"). Files that carry another party's
-copyright or license notice are not part of the Software and remain under
-their own terms.
+This license is between you and uLogger, LLC ("uLogger"). It covers the
+uLogger embedded agent libraries, headers, and example code in this repository
+(the "Software"). Files that carry another party's copyright or license notice
+are not part of the Software and remain under their own terms.
 
 By downloading, copying, or using the Software you agree to this license. If
 you do not agree, do not use the Software.
