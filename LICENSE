@@ -3,9 +3,10 @@ uLogger Embedded Software License
 Copyright (c) 2025-2026 uLogger, LLC. All rights reserved.
 
 This license is between you and uLogger, LLC ("uLogger"). It covers the
-uLogger embedded agent libraries, headers, and example code in this repository
-(the "Software"). Files that carry another party's copyright or license notice
-are not part of the Software and remain under their own terms.
+uLogger embedded agent libraries and headers, and the example code, scripts,
+and configuration files in this repository (the "Software"). Files that carry
+another party's copyright or license notice are not part of the Software and
+remain under their own terms.
 
 By downloading, copying, or using the Software you agree to this license. If
 you do not agree, do not use the Software.
@@ -13,13 +14,16 @@ you do not agree, do not use the Software.
 1. Permitted use
 
 Subject to this license, uLogger grants you a limited, non-exclusive,
-non-transferable, revocable license to:
+non-transferable license to:
 
   a. use the Software to build firmware for your own products that sends data
      to the uLogger service (the "Service");
-  b. modify the example code and configuration files as needed for that
-     purpose; and
-  c. distribute the Software in compiled form only, as part of that firmware.
+  b. modify the example code, the scripts, and the configuration files and
+     headers that are meant to be edited, as needed for that purpose;
+  c. distribute the Software in compiled form as part of that firmware; and
+  d. keep copies of the Software in the source repositories for that firmware,
+     including a fork of this repository, as long as this license stays with
+     them.
 
 2. Restrictions
 
@@ -29,19 +33,25 @@ You may not, and may not allow anyone else to:
      try to derive their source code, except to the extent the law allows it
      despite this restriction;
   b. modify the libraries;
-  c. distribute the Software on its own, in source form, or as part of a
-     library, SDK, or development tool;
-  d. use the Software with, or to send data to, any service other than the
-     Service;
+  c. distribute the Software on its own, or as part of a library, SDK, or
+     development tool, other than as section 1 allows;
+  d. use the Software to collect or send data to any backend other than the
+     Service, except a local setup used only to develop and test your
+     integration with the Service;
   e. use the Software to build, train, or improve a product or service that
      competes with uLogger; or
   f. remove or alter any copyright or license notice.
 
-3. Ownership
+3. Ownership and third-party components
 
 The Software is licensed, not sold. uLogger and its licensors own the Software
 and all rights in it. This license grants no rights other than those stated in
 section 1.
+
+The libraries include code derived from open-source projects that are licensed
+under the Apache License, Version 2.0. Their notices and a copy of that license
+are in the THIRD_PARTY_NOTICES file. Nothing in this license restricts your use
+of those projects as published by their own authors.
 
 4. Service terms
 
@@ -50,8 +60,9 @@ https://ulogger.ai/terms.html.
 
 5. Termination
 
-This license ends automatically if you breach it. When it ends, you must stop
-using and distributing the Software and delete your copies of it.
+This license ends automatically if you breach it, or when your right to use
+the Service ends. When it ends, you must stop using and distributing the
+Software and delete your copies of it.
 
 6. No warranty
 
@@ -63,8 +74,9 @@ PURPOSE, AND NONINFRINGEMENT.
 
 TO THE MAXIMUM EXTENT PERMITTED BY LAW, ULOGGER IS NOT LIABLE FOR ANY INDIRECT,
 INCIDENTAL, SPECIAL, OR CONSEQUENTIAL DAMAGES ARISING FROM THE SOFTWARE OR ITS
-USE, AND ITS TOTAL LIABILITY UNDER THIS LICENSE WILL NOT EXCEED THE FEES YOU
-PAID FOR THE SERVICE IN THE PRIOR TWELVE (12) MONTHS.
+USE, AND ITS TOTAL LIABILITY UNDER THIS LICENSE WILL NOT EXCEED THE GREATER OF
+THE FEES YOU PAID FOR THE SERVICE IN THE PRIOR TWELVE (12) MONTHS AND ONE
+HUNDRED US DOLLARS (US $100).
 
 8. Governing law
 
