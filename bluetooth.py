@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Optional
 
 from bleak import BleakClient, BleakScanner
-from bleak.exc import BleakBluetoothNotAvailableError
+from bleak.exc import BleakBluetoothNotAvailableError, BleakError
 from ulogger_cloud import (
     DeviceInfo,
     LogConfig,
@@ -29,6 +29,7 @@ from ulogger_cloud import (
     SessionStore,
     upload_log,
     publish_core_dump,
+    publish_metrics,
     subscribe_log_config_loop,
 )
 
@@ -66,11 +67,14 @@ ACK_UUID     = "3828e769-1420-4363-ab28-04037d9ff755"  # log_ack  (write)
 COREDUMP_UUID = "15b0fba5-59f9-4f25-bbd4-dd70ba04c6da" # core_dump_data (notify)
 CONFIG_UUID  = "3ad8119d-8f9d-4297-9302-aa56f2283a72"  # config   (read)
 LOG_CONFIG_UUID = "5828e769-1420-4363-ab28-04037d9ff755"  # log_config (write)
+RSSI_UUID    = "7828e769-1420-4363-ab28-04037d9ff755"  # rssi     (read, 1 signed byte, dBm)
 
 _LOG_LEVEL_TO_BYTE = {"DEBUG": 0, "INFO": 1, "WARNING": 2, "ERROR": 3, "CRITICAL": 4}
 
 TARGET_DEVICE_NAME = "uLogger Example"
 SCAN_DURATION = 2.0  # seconds
+NO_DATA_TIMEOUT = 5.0  # seconds to wait for a transfer to start before deciding none is coming
+HEARTBEAT_INTERVAL = 60.0  # seconds between heartbeat + RSSI metric publishes
 
 # ---------------------------------------------------------------------------
 # MQTT configuration -- passed to the ulogger_cloud library
@@ -157,6 +161,9 @@ class TransferState:
 
     def is_done(self):
         return self.complete
+
+    def in_progress(self):
+        return self.total_len is not None and not self.complete
 
 
 class BleSession:
@@ -334,6 +341,55 @@ async def scan_for_devices() -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Metrics
+# ---------------------------------------------------------------------------
+
+async def _publish_heartbeat(device_info: DeviceInfo, rssi: Optional[int]) -> None:
+    """Publish a heartbeat metric for the device, with its RSSI when known.
+
+    A BLE device has no connection to the cloud of its own, so this script
+    reports on its behalf: the heartbeat tells the platform the device is
+    alive, and the RSSI goes in the same message.
+
+    The publish blocks on the network, so it runs in a worker thread, and a
+    failure is logged without ending the session.
+    """
+    metrics = [{"name": "heartbeat", "value": 1}]
+    if rssi is not None:
+        metrics.append({"name": "rssi", "value": rssi})
+    try:
+        published = await asyncio.to_thread(
+            publish_metrics,
+            device_serial=device_info.device_serial,
+            app_id=str(device_info.application_id),
+            metrics=metrics,
+            cfg=MQTT_CFG,
+        )
+    except Exception as exc:
+        log.warning("Heartbeat publish failed: %s", exc)
+        return
+    if published:
+        log.info("Heartbeat published (rssi=%s dBm)", rssi if rssi is not None else "n/a")
+    else:
+        log.warning("Heartbeat publish failed")
+
+
+async def _read_rssi(client: BleakClient) -> Optional[int]:
+    """Read the RSSI the device measures on this connection, in dBm.
+
+    Returns None if the read fails or the firmware has no rssi characteristic.
+    """
+    try:
+        data = await client.read_gatt_char(RSSI_UUID)
+    except (BleakError, OSError, asyncio.TimeoutError) as exc:
+        log.warning("RSSI read failed: %s", exc)
+        return None
+    if len(data) < 1:
+        return None
+    return struct.unpack("<b", bytes(data[:1]))[0]
+
+
+# ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
 
@@ -348,10 +404,11 @@ async def _scan_until_found() -> str:
 
 
 async def _connect_and_transfer(device_addr: str) -> bool:
-    """Connect to *device_addr*, transfer logs and core dump, upload to cloud.
+    """Connect to *device_addr*, transfer logs and core dump, upload to cloud,
+    then stay connected and publish a heartbeat + RSSI metric every minute.
 
-    Returns True if the transfers completed successfully, False if the
-    connection was lost before completion (caller should retry).
+    Returns True once the device disconnects after its transfers, False if
+    the connection was lost or a transfer failed before then.
     """
     session = BleSession()
     session.loop = asyncio.get_running_loop()
@@ -389,6 +446,8 @@ async def _connect_and_transfer(device_addr: str) -> bool:
             device_info = await read_device_info(client)
             if device_info:
                 log.info("Device info: %s", device_info)
+                # The device answered, so report it alive straight away.
+                await _publish_heartbeat(device_info, await _read_rssi(client))
                 # Start MQTT config listener immediately — runs concurrently with transfer
                 config_task = asyncio.create_task(_config_listener_coro(device_info, session))
             else:
@@ -422,33 +481,28 @@ async def _connect_and_transfer(device_addr: str) -> bool:
             log.info("Subscribed, sending start trigger to firmware...")
             await session._send_ack(struct.pack("<H", 0))
 
-            # Wait for both transfers to complete.
-            POST_LOG_TIMEOUT = 3.0
+            # Wait for both transfers to complete. A transfer that has started
+            # is waited for without a time limit. While none is under way,
+            # NO_DATA_TIMEOUT seconds of silence means the device has nothing
+            # (more) to send.
             while not (session.transfer.is_done() and session.cd_transfer.is_done()):
                 if session.disconnected_event.is_set():
                     log.warning("Connection lost during transfer")
                     return False
 
-                await session.packet_event.wait()
+                transferring = (session.transfer.in_progress()
+                                or session.cd_transfer.in_progress())
+                try:
+                    await asyncio.wait_for(
+                        session.packet_event.wait(),
+                        timeout=None if transferring else NO_DATA_TIMEOUT)
+                except asyncio.TimeoutError:
+                    break
                 session.packet_event.clear()
 
                 if session.disconnected_event.is_set():
                     log.warning("Connection lost during transfer")
                     return False
-
-                # Once logs are done, give firmware a short window for CD start
-                if (session.transfer.is_done()
-                        and not session.cd_transfer.is_done()
-                        and session.cd_transfer.total_len is None):
-                    try:
-                        await asyncio.wait_for(
-                            session.packet_event.wait(), timeout=POST_LOG_TIMEOUT)
-                        session.packet_event.clear()
-                        if session.disconnected_event.is_set():
-                            log.warning("Connection lost while waiting for core dump")
-                            return False
-                    except asyncio.TimeoutError:
-                        break  # no core dump arrived -- done
 
             if client.is_connected:
                 await client.stop_notify(NOTIFY_UUID)
@@ -475,6 +529,8 @@ async def _connect_and_transfer(device_addr: str) -> bool:
                 OUTPUT_BIN.write_bytes(bytes(session.transfer.buffer))
                 log.info("Binary log saved to %s", OUTPUT_BIN)
                 upload_log(device_info, session.transfer.buffer, MQTT_CFG, SESSION_STORE)
+            elif session.transfer.total_len is None:
+                log.info("No log data pending on device")
             else:
                 log.error("Transfer failed (%d/%s bytes received)",
                           session.transfer.expected, session.transfer.total_len)
@@ -484,10 +540,27 @@ async def _connect_and_transfer(device_addr: str) -> bool:
             # to the device as they arrive.  It is cancelled in the finally block
             # when the BLE session ends.
 
-            log.info("All done, disconnecting...")
+            # Stay connected and report the device alive once a minute, with
+            # the RSSI it measures. The loop ends when the device disconnects,
+            # for example when it reboots after a crash.
+            log.info("Monitoring device (heartbeat every %.0f seconds), Ctrl-C to stop...",
+                     HEARTBEAT_INTERVAL)
+            while client.is_connected and not session.disconnected_event.is_set():
+                try:
+                    await asyncio.wait_for(
+                        session.disconnected_event.wait(), timeout=HEARTBEAT_INTERVAL)
+                    break  # disconnected
+                except asyncio.TimeoutError:
+                    pass  # interval elapsed
+
+                rssi = await _read_rssi(client)
+                if device_info is not None:
+                    await _publish_heartbeat(device_info, rssi)
+
+            log.info("Device disconnected, ending session.")
             return True
 
-    except (OSError, asyncio.TimeoutError) as exc:
+    except (OSError, asyncio.TimeoutError, BleakError) as exc:
         log.warning("Connection error: %s", exc)
         return False
     finally:
@@ -499,13 +572,17 @@ async def _connect_and_transfer(device_addr: str) -> bool:
 
 
 async def run():
+    """Find the device, transfer its data and monitor it; repeat after every
+    disconnect. Runs until interrupted with Ctrl-C."""
     while True:
         device_addr = await _scan_until_found()
-        success = await _connect_and_transfer(device_addr)
-        if success:
-            break
+        if not await _connect_and_transfer(device_addr):
+            log.warning("Session ended before its transfers completed")
         log.info("Reconnecting in %.0f seconds...", SCAN_DURATION)
         await asyncio.sleep(SCAN_DURATION)
 
 
-asyncio.run(run())
+try:
+    asyncio.run(run())
+except KeyboardInterrupt:
+    pass

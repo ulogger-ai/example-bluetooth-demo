@@ -120,5 +120,13 @@
         <write_no_response authenticated="false" bonded="false" encrypted="false"/>
       </properties>
     </characteristic>
+
+    <!--rssi: RSSI of the connection as the device measures it, 1 signed byte in dBm. The firmware answers each read with a fresh value.-->
+    <characteristic const="false" id="rssi" name="rssi" sourceId="" uuid="7828e769-1420-4363-ab28-04037d9ff755">
+      <value length="1" type="user" variable_length="false"/>
+      <properties>
+        <read authenticated="false" bonded="false" encrypted="false"/>
+      </properties>
+    </characteristic>
   </service>
 </gatt>

@@ -298,6 +298,28 @@ void sl_bt_on_event(sl_bt_msg_t *evt)
     }
 
     // -------------------------------
+    // The Python host is reading the rssi characteristic. Answer with the
+    // RSSI of this connection: 1 signed byte, in dBm.
+    case sl_bt_evt_gatt_server_user_read_request_id: {
+      sl_bt_evt_gatt_server_user_read_request_t *req =
+          &evt->data.evt_gatt_server_user_read_request;
+      if (req->characteristic == gattdb_rssi) {
+        int8_t rssi = 0;
+        sl_status_t rssi_sc = sl_bt_connection_get_median_rssi(req->connection, &rssi);
+        sl_bt_gatt_server_send_user_read_response(
+            req->connection, req->characteristic,
+            (rssi_sc == SL_STATUS_OK) ? 0x00 : 0x0e,  // 0x0e: ATT "unlikely error"
+            sizeof(rssi), (const uint8_t *)&rssi, NULL);
+      } else {
+        // No other characteristic is of type "user". Answer anyway, so a
+        // client is never left waiting for a response.
+        sl_bt_gatt_server_send_user_read_response(
+            req->connection, req->characteristic, 0x0e, 0, NULL, NULL);
+      }
+      break;
+    }
+
+    // -------------------------------
     // Default event handler.
     default:
       break;

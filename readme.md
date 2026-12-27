@@ -120,6 +120,8 @@ Build the Simplicity Studio project and flash it to your device. Once the device
 python bluetooth.py
 ```
 
+The script then stays connected and keeps running until you stop it with Ctrl-C. Once a minute it publishes a `heartbeat` metric for the device, which tells uLogger Cloud the device is alive, and an `rssi` metric with the signal strength in dBm that the device measures on the connection. When the device disconnects, for example when it resets after a hard fault, the script scans for it and connects again.
+
 ## 8. Generate Logs
 Follow the log instructions that are displayed via the debug output in the console ITM channel. You can generate logs and a hard fault by pressing BUTTON0.
 

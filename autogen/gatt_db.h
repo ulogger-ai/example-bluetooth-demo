@@ -25,8 +25,9 @@ extern const sli_bt_gattdb_t gattdb;
 #define gattdb_core_dump_data                 32
 #define gattdb_config                         35
 #define gattdb_log_config                     38
-#define gattdb_ota                            39
-#define gattdb_ota_control                    41
+#define gattdb_rssi                           40
+#define gattdb_ota                            41
+#define gattdb_ota_control                    43
 
 
 #endif // __GATT_DB_H
