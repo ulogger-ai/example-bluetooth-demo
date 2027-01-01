@@ -133,7 +133,8 @@ Now that you have successfully published logs into uLogger Cloud, lets review ho
 
 Let's move on to see more detailed logging.
 1. Click on the Debug Logs on the left navigation. You should see at least one error message in the list. Click error text to expand the log message.
-2. Click on the device address of your specific device to open the log history for that specific device. You should now see several logs captured prior to the error message and hard-fault.
+2. Click on the device address in the expanded entry. This opens the Device page for your device.
+3. Click **Device Logs** on that page to open the log history for that specific device. You should now see several logs captured prior to the error message and hard-fault.
 
 ### Fix with AI
 If you forked this repo and provide your github settings, you can send this context to your AI coding agent to analyze and create a pull request to fix for you. Even if you haven't configured your github settings, you can still follow the steps even though the pull request won't get generated.
