@@ -62,7 +62,8 @@ except Exception as exc:
 # Device / characteristic configuration
 # ---------------------------------------------------------------------------
 DEVICE_ADDR  = ""  # optional: connect only to the device with this address, as the scan prints it
-                   # (on macOS that is a UUID, since macOS hides the BLE address). Empty: match by name.
+                   # (on macOS that is a UUID, since macOS hides the BLE address; the UUID belongs to
+                   # this computer, so copy it from a scan here). Empty: match by name.
 NOTIFY_UUID  = "1828e769-1420-4363-ab28-04037d9ff755"  # log_data (notify)
 ACK_UUID     = "3828e769-1420-4363-ab28-04037d9ff755"  # log_ack  (write)
 COREDUMP_UUID = "15b0fba5-59f9-4f25-bbd4-dd70ba04c6da" # core_dump_data (notify)
@@ -323,12 +324,13 @@ async def scan_for_devices() -> bool:
     log.info("Found %d device(s):", len(devices))
     target_found = False
     target_addr = ""
-    target_label = DEVICE_ADDR if DEVICE_ADDR else TARGET_DEVICE_NAME
+    wanted_addr = DEVICE_ADDR.strip()
+    target_label = wanted_addr if wanted_addr else TARGET_DEVICE_NAME
     for addr, (device, adv) in devices.items():
         name      = device.name or "(unknown)"
         rssi      = adv.rssi
-        if DEVICE_ADDR:
-            is_target = addr.upper() == DEVICE_ADDR.upper()
+        if wanted_addr:
+            is_target = addr.upper() == wanted_addr.upper()
         else:
             is_target = device.name == TARGET_DEVICE_NAME
         marker    = " <-- TARGET" if is_target else ""
